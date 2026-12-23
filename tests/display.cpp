@@ -37,7 +37,7 @@ Run run(const double (&controls)[8], bool stabs, double seconds, double measure)
         if (stabs && phase < 1 / 30.0) ++in.note_on_serial;
         in.held_notes = stabs && phase < 0.2 ? 1 : 0;
         previous = frame;
-        reaction::display(state, in, frame);
+        reaction::display(state, opxy::SynthScreenInput{in, false, {}, {}, {}}, frame);
         r.valid = r.valid && opxy::draw::valid(frame);
         u32 changed = 0;
         for (u32 i = 0; i < reaction::Frame::node_count; ++i)
@@ -48,11 +48,11 @@ Run run(const double (&controls)[8], bool stabs, double seconds, double measure)
     // Then nothing plays: the colony grows 1.5 s more, dissolves (up to 4 s) back to the seed
     // spots and freezes; once the dots catch up, frames must stop changing.
     in.held_notes = 0;
-    for (u32 n = 0; n < 210; ++n) reaction::display(state, in, frame);
+    for (u32 n = 0; n < 210; ++n) reaction::display(state, opxy::SynthScreenInput{in, false, {}, {}, {}}, frame);
     r.dissolved = state.phase == 0;
     for (u32 n = 0; n < 30; ++n) {
         previous = frame;
-        reaction::display(state, in, frame);
+        reaction::display(state, opxy::SynthScreenInput{in, false, {}, {}, {}}, frame);
         for (u32 i = 0; i < reaction::Frame::node_count; ++i)
             r.rest_changes += std::memcmp(&frame.nodes[i], &previous.nodes[i], sizeof frame.nodes[i]) != 0;
     }

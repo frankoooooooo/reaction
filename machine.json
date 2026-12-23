@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "1.8",
+  "sdk": "^2.0",
   "kind": "synth",
   "description": "One key, one living voice: a detuned saw pair over a sub-octave root, under a filter canopy that a tiny Gray-Scott ring keeps opening and closing.",
   "presetDefaults": {

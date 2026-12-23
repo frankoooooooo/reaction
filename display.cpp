@@ -114,8 +114,8 @@ inline void place(const DisplayState& s, i32 step, i32 radius, i32& x, i32& y) {
 
 // The strike's seeds: the note at the centre, three satellites around it (more blobs to meet and join
 // into mazes), Root's inner ring, and a speckle that Feed thickens.
-inline void strike(DisplayState& s, const opxy::draw::Input& in, i32 strength) {
-    const i32 root = amount15(in.slots[2]), feed = amount15(in.slots[3]);
+inline void strike(DisplayState& s, const opxy::SynthScreenInput& in, i32 strength) {
+    const i32 root = amount15(in.slots()[2]), feed = amount15(in.slots()[3]);
     seed(s, 3200 + s.wander_x, 1152 + s.wander_y, 384, strength);
     for (i32 k = 0; k < 3; ++k) {
         i32 x, y;
@@ -157,16 +157,16 @@ inline void display_reset(DisplayState& state) {
     state.started = 0;  // the next frame re-seeds and places every dot
 }
 
-inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) {
+inline void display(DisplayState& s, const opxy::SynthScreenInput& in, Frame& frame) {
     using namespace screen;
-    const i32 elapsed = opxy::draw::clamp(in.elapsed, 0, 102);
-    const u32 zq = 6 + ((static_cast<u32>(amount15(in.slots[0])) * 6 + 16384) >> 15);
+    const i32 elapsed = opxy::draw::clamp(in.elapsed(), 0, 102);
+    const u32 zq = 6 + ((static_cast<u32>(amount15(in.slots()[0])) * 6 + 16384) >> 15);
     bool redraw_all = false;
     if (!s.started) {  // first frame after reset: the rest shape, every dot placed
         if (!s.lfsr) s.lfsr = 0xace1u;
         s.nx = 0; s.side = 0;
         resize(s, zq);
-        s.serial = in.note_on_serial;
+        s.serial = in.noteSerial();
         s.awake = 0; s.fade = 0; s.phase = 0; s.flash = 0; s.wander_x = s.wander_y = 0;
         strike(s, in, 22937);
         s.started = 1;
@@ -175,25 +175,25 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
     if (zq != s.zq) resize(s, zq);
 
     s.notes.update(in);
-    const bool held = in.held_notes > 0 && in.held_notes <= 128;
-    if (in.note_on_serial != s.serial) {
-        s.serial = in.note_on_serial;
+    const bool held = in.heldNotes().valueOr(opxy::draw::notes_unavailable) > 0 && in.heldNotes().valueOr(opxy::draw::notes_unavailable) <= 128;
+    if (in.noteSerial() != s.serial) {
+        s.serial = in.noteSerial();
         strike(s, in, 14746 + (((bite_q31 >> 16) * 18021) >> 15));  // 0.45 + 0.55·bite, the voice's
-        s.flash = in.reduced_motion ? 0 : bite_q31 >> 16;
+        s.flash = in.reducedMotion() ? 0 : bite_q31 >> 16;
         s.phase = 1;
         s.awake = 1536;
     }
     if (held) { s.phase = 1; s.awake = 1536; }
     if (s.phase) {
         // Diffuse: the seeds wander, up to about two dots at 100, and the feed rate jitters.
-        const i32 drift = amount15(in.slots[1]);
+        const i32 drift = amount15(in.slots()[1]);
         s.lfsr = step(s.lfsr);
         s.wander_x += ((static_cast<i32>(s.lfsr & 255) - 128) * drift >> 15) - (s.wander_x >> 5);
         s.lfsr = step(s.lfsr);
         s.wander_y += ((static_cast<i32>(s.lfsr & 255) - 128) * drift >> 16) - (s.wander_y >> 5);
         // Feed, while held: now and then a new spot somewhere, as the voice's living filter seeds its ring
         // (up to about one a second at full).
-        const i32 feed = amount15(in.slots[3]);
+        const i32 feed = amount15(in.slots()[3]);
         if (held && feed) {
             s.lfsr = step(s.lfsr);
             if (static_cast<i32>(s.lfsr) < ((feed >> 5) * elapsed) >> 5) {
@@ -207,7 +207,7 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
         // ramps to .074 over 2.5 s (a fixed rate either holds or collapses in under half a second; the
         // ramp shrinks the colony in stages).
         const i32 k = s.phase == 1 ? kGrow : kGrow + (((s.fade < 2560 ? s.fade : 2560) * (kDissolve - kGrow)) >> 11) * 4 / 5;
-        const i32 steps = in.reduced_motion ? 2 : opxy::draw::clamp((elapsed * 240) >> 10, 1, 8);
+        const i32 steps = in.reducedMotion() ? 2 : opxy::draw::clamp((elapsed * 240) >> 10, 1, 8);
         for (i32 n = 0; n < steps; ++n) {
             s.lfsr = step(s.lfsr);
             grow(s, kFeed + ((((static_cast<i32>(s.lfsr) - 32768) * 66) >> 15) * drift >> 15), k);
@@ -241,7 +241,7 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
         if (redraw_all) {
             s.drawn[k] = static_cast<opxy::u8>(level);
             if (level) opxy::draw::place(frame, first_dot + k, left_q10 + static_cast<i32>(i) * pitch_q10, top_q10 + static_cast<i32>(j) * pitch_q10,
-                                         level_scale[level], level_shade[level], opxy::draw::fill_and_stroke);
+                                         level_scale[level], level_shade[level], opxy::draw::Paint::fill_and_stroke);
             else opxy::draw::hide(frame, first_dot + k);
         } else if (d) {
             ++differing;
@@ -256,7 +256,7 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
             const u32 di = bucket[b][e] & 63, dj = (bucket[b][e] >> 6) & 15, level = bucket[b][e] >> 10, k = dj * dots_x + di;
             s.drawn[k] = static_cast<opxy::u8>(level);
             if (level) opxy::draw::place(frame, first_dot + k, left_q10 + static_cast<i32>(di) * pitch_q10, top_q10 + static_cast<i32>(dj) * pitch_q10,
-                                         level_scale[level], level_shade[level], opxy::draw::fill_and_stroke);
+                                         level_scale[level], level_shade[level], opxy::draw::Paint::fill_and_stroke);
             else opxy::draw::hide(frame, first_dot + k);
         }
     // The next frame's scan starts a row and five columns on, so no corner always waits.

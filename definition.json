@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "reaction",
   "name": "Reaction",
   "parameters": [
@@ -12,7 +12,9 @@
         "minimum": 200,
         "maximum": 8000
       },
-      "display": "percent"
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "diffuse",
@@ -23,7 +25,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "root",
@@ -34,7 +38,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "feed",
@@ -45,7 +51,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 3,
+      "unit": "none",
+      "caption": "stock00to99"
     }
   ],
   "presets": {
@@ -101,5 +109,30 @@
       "texts": 0,
       "palette": 11
     }
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "canopy",
+        false,
+        []
+      ],
+      [
+        "diffuse",
+        false,
+        []
+      ],
+      [
+        "root",
+        false,
+        []
+      ],
+      [
+        "feed",
+        false,
+        []
+      ]
+    ],
+    "shift": []
   }
 }

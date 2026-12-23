@@ -1,5 +1,5 @@
 #pragma once
-#include <opxy/audio.hpp>
+#include <opxy/hardware/AudioFormat.hpp>
 
 namespace reaction {
 const unsigned living_cells = 16;  // the voice's living filter: a Gray-Scott ring
